@@ -1,19 +1,19 @@
 document.documentElement.classList.add('js');
 const themeToggle=document.querySelector('#theme-toggle');
 function updateTheme(){const dark=document.documentElement.dataset.theme!=='light';themeToggle.querySelector('.theme-glyph').textContent=dark?'☀':'☾';themeToggle.querySelector('.theme-label').textContent=dark?'Light':'Dark';themeToggle.setAttribute('aria-label',dark?'Switch to light theme':'Switch to dark theme');themeToggle.title=dark?'Switch to light theme':'Switch to dark theme';}
-themeToggle.addEventListener('click',()=>{document.documentElement.dataset.theme=document.documentElement.dataset.theme==='light'?'dark':'light';try{localStorage.setItem('sj-theme',document.documentElement.dataset.theme)}catch(e){}updateTheme()});updateTheme();
+themeToggle.addEventListener('click',()=>{document.documentElement.dataset.theme=document.documentElement.dataset.theme==='light'?'dark':'light';try{localStorage.setItem('sj-after-dark-theme',document.documentElement.dataset.theme)}catch(e){}updateTheme()});updateTheme();
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const intro=document.querySelector('#intro-film'),skip=document.querySelector('#intro-skip');
-function dismissIntro(now=false){if(!intro||intro.hidden)return;document.body.classList.add('intro-complete');if(now)intro.classList.add('skip');intro.hidden=true;}
-skip.addEventListener('click',()=>dismissIntro(true));intro.addEventListener('animationend',e=>{if(e.target===intro&&e.animationName==='codeEntryExit')dismissIntro()});addEventListener('keydown',e=>{if(e.key==='Escape')dismissIntro(true)});if(reduce)dismissIntro(true);setTimeout(()=>dismissIntro(),6950);
+function dismissIntro(now=false){if(!intro||intro.hidden)return;document.body.classList.add('intro-complete');if(now)intro.classList.add('skip');intro.hidden=true;try{localStorage.setItem('sj-after-dark-intro-seen','1')}catch(e){}}
+skip.addEventListener('click',()=>dismissIntro(true));intro.addEventListener('animationend',e=>{if(e.target===intro&&e.animationName==='codeEntryExit')dismissIntro()});addEventListener('keydown',e=>{if(e.key==='Escape')dismissIntro(true)});if(reduce||document.documentElement.classList.contains('intro-seen'))dismissIntro(true);setTimeout(()=>dismissIntro(),6950);document.querySelector('#replay-intro').addEventListener('click',()=>{try{localStorage.removeItem('sj-after-dark-intro-seen')}catch(e){}location.hash='home';location.reload()});
 
 const nav=document.querySelector('.nav'),menu=document.querySelector('.menu'),links=document.querySelector('#links'),progress=document.querySelector('.scroll-progress');
 menu.addEventListener('click',()=>{let open=links.classList.toggle('open');menu.setAttribute('aria-expanded',String(open))});links.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{links.classList.remove('open');menu.setAttribute('aria-expanded','false')}));
-function onScroll(){nav.classList.toggle('scrolled',scrollY>Math.min(innerHeight*.68,580));progress.style.width=100*scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight)+'%';const journey=document.querySelector('.journey-main'),r=journey.getBoundingClientRect();journey.style.setProperty('--route-progress',Math.min(100,Math.max(0,(innerHeight*.56-r.top)/Math.max(1,r.height)*100))+'%');}addEventListener('scroll',onScroll,{passive:true});onScroll();
+function onScroll(){nav.classList.toggle('scrolled',scrollY>Math.min(innerHeight*.68,580));progress.style.width=100*scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight)+'%';}addEventListener('scroll',onScroll,{passive:true});onScroll();
 document.querySelectorAll('.timeline article').forEach((el,i)=>el.style.setProperty('--reveal-delay',((i%3)*.12)+'s'));const reveal=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('visible');reveal.unobserve(entry.target)}}),{threshold:.12});document.querySelectorAll('.reveal').forEach(el=>reveal.observe(el));
 const sectionObserver=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('arrived');links.querySelectorAll('a').forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+e.target.id))}}),{rootMargin:'-20% 0px -45% 0px'});document.querySelectorAll('.section').forEach(e=>sectionObserver.observe(e));
 // An atmospheric, slow-moving light portal. All visual layers are original canvas graphics.
-const hero=document.querySelector('.hero'),canvas=document.querySelector('#landscape'),introCanvas=document.querySelector('#intro-scene');
+const hero=document.querySelector('.hero'),introCanvas=document.querySelector('#intro-scene');
 const tau=Math.PI*2;let mouseX=0,mouseY=0,offsetX=0,offsetY=0,visible=true;
 const stars=Array.from({length:170},(_,i)=>({x:(Math.sin(i*123.1+3)*.5+.5),y:(Math.sin(i*331.9+2)*.5+.5),r:.25+(i%5)*.17,alpha:.12+(i%7)*.07}));
 const sparks=Array.from({length:310},(_,i)=>({a:i*2.3999632297,d:(Math.sin(i*193.7)*.5+.5),z:(Math.sin(i*17.51+9)*.5+.5),r:.55+(i%3)*.34}));
@@ -39,47 +39,135 @@ const sweep=ctx.createLinearGradient(cx-R*1.5,cy+R*.6,cx+R*1.5,cy-R*.6);sweep.ad
 }
 let start=performance.now(),lastFrame=0;
 function loop(now){const t=(now-start)/1000;if(now-lastFrame>32){lastFrame=now;offsetX+=(mouseX-offsetX)*.035;offsetY+=(mouseY-offsetY)*.035;if(!intro.hidden)render(contexts[0],t,true)}if(!intro.hidden)requestAnimationFrame(loop)}
-if(!reduce)requestAnimationFrame(loop);
-// The road after the opening is a separate, scroll-reactive scene.
-(()=>{
-const canvas=document.querySelector('#landscape'),ctx=canvas.getContext('2d');let w=0,h=0,dpr=1,phase=0,last=0,px=0,py=0,sx=0,sy=0,visible=true;
-const stars=Array.from({length:100},(_,i)=>[Math.sin(i*127.1)*.5+.5,Math.sin(i*311.7+1)*.5+.5,(i%4+1)*.3]);
-const hero=document.querySelector('.hero');
-const heroVis=new IntersectionObserver(e=>{visible=e[0].isIntersecting});heroVis.observe(hero);
-function size(){const rect=canvas.getBoundingClientRect();w=rect.width;h=rect.height;dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);if(reduce)draw(0)}new ResizeObserver(size).observe(canvas);
-hero.addEventListener('pointermove',e=>{px=(e.clientX/w-.5)*.6;py=(e.clientY/h-.5)*.6});hero.addEventListener('pointerleave',()=>{px=py=0});
-function mountain(base,amp,color,seed,offset){ctx.beginPath();ctx.moveTo(0,h);for(let x=-30;x<=w+30;x+=9){const p=x/w;const y=base+Math.sin(p*9+seed)*amp*.44+Math.sin(p*21+seed*3)*amp*.18+Math.sin(p*46+seed)*amp*.08+Math.sin(p*3+seed)*amp*.25;ctx.lineTo(x,y+offset)}ctx.lineTo(w+40,h);ctx.closePath();ctx.fillStyle=color;ctx.fill()}
-function draw(t){if(!w||!h||(!visible&&!reduce))return;const dt=Math.min(45,t-(last||t));last=t;if(!reduce){phase+=dt*.00046;sx+=(px-sx)*.023;sy+=(py-sy)*.023;}const scroll=Math.min(1,scrollY/Math.max(1,h)),travel=phase+scroll*3.8;const horizon=h*.44,vanish=w*(w<620?.78:.76)+sx*24,foreground=w*(w<620?.74:.77);ctx.clearRect(0,0,w,h);let sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#070a10');sky.addColorStop(.27,'#161f31');sky.addColorStop(.43,'#445b77');sky.addColorStop(.53,'#839ab7');sky.addColorStop(.60,'#b4c9df');sky.addColorStop(1,'#1a2638');ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
-const sunX=vanish+Math.min(w*.095,95),sunY=horizon-h*.105,sunR=Math.min(w,h)*.087;const glow=ctx.createRadialGradient(sunX,sunY,0,sunX,sunY,sunR*3.5);glow.addColorStop(0,'#d0e7ff8f');glow.addColorStop(.35,'#a1c9f452');glow.addColorStop(1,'#9dcaf000');ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);ctx.fillStyle='#e4f1ff';ctx.beginPath();ctx.arc(sunX,sunY,sunR,0,Math.PI*2);ctx.fill();
-for(const [x,y,r] of stars){ctx.globalAlpha=.30+.35*Math.sin(x*80+phase);ctx.fillStyle='#edf7ff';ctx.beginPath();ctx.arc(x*w,y*h*.31,r,0,7);ctx.fill()}ctx.globalAlpha=1;
-mountain(horizon+12,h*.11,'#647a98',.4,sy*6);mountain(horizon+27,h*.15,'#435b78',1.9,sy*10);mountain(horizon+48,h*.12,'#2b415d',4.4,sy*14);mountain(horizon+88,h*.15,'#202f45',8.7,sy*20);mountain(horizon+124,h*.16,'#151e2f',11,sy*26);
-const ground=ctx.createLinearGradient(0,horizon,0,h);ground.addColorStop(0,'#2d3e55');ground.addColorStop(1,'#0b1018');ctx.fillStyle=ground;ctx.beginPath();ctx.moveTo(0,horizon+67);ctx.lineTo(vanish,horizon);ctx.lineTo(w,horizon+50);ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();ctx.fill();
-// Perspective ribbon; animated lane markings approach the viewer.
-function road(p){const bend=Math.sin(p*5.25+travel*.30)*p*(1-p)*w*.54;const center=vanish+(foreground-vanish)*p+bend+sx*18*p;const spread=4+Math.pow(p,1.72)*w*(w<620?.36:.27);return {x:center,y:horizon+(h-horizon)*Math.pow(p,1.18),s:spread}}
-function ribbon(mult,fill){ctx.beginPath();for(let i=0;i<=150;i++){const a=road(i/150);ctx.lineTo(a.x-a.s*mult,a.y)}for(let i=150;i>=0;i--){const a=road(i/150);ctx.lineTo(a.x+a.s*mult,a.y)}ctx.closePath();ctx.fillStyle=fill;ctx.fill()}
-ribbon(1.16,'#536079');ribbon(1.10,'#8ca4c0');const asphalt=ctx.createLinearGradient(0,horizon,0,h);asphalt.addColorStop(0,'#374459');asphalt.addColorStop(1,'#111720');ribbon(1,asphalt);
-ctx.save();ctx.globalAlpha=.12;let reflect=ctx.createLinearGradient(0,horizon,0,horizon+(h-horizon)*.62);reflect.addColorStop(0,'#bcd9fb');reflect.addColorStop(1,'#bcd9fb00');ribbon(.93,reflect);ctx.restore();
-for(let side of [-1,1]){ctx.beginPath();for(let i=0;i<=120;i++){let a=road(i/120);ctx.lineTo(a.x+side*a.s*.87,a.y)}ctx.lineWidth=2.2;ctx.strokeStyle='#d1e4f6bb';ctx.stroke()}
-function dash(p0,p1,side=0){if(p1<=0||p0>=1)return;const a=road(Math.max(0,p0)),b=road(Math.min(1,p1));ctx.beginPath();ctx.moveTo(a.x+side*a.s*.95-a.s*.013,a.y);ctx.lineTo(a.x+side*a.s*.95+a.s*.013,a.y);ctx.lineTo(b.x+side*b.s*.95+b.s*.013,b.y);ctx.lineTo(b.x+side*b.s*.95-b.s*.013,b.y);ctx.closePath();ctx.fillStyle='#dcecff';ctx.fill()}
-for(let i=0;i<21;i++){let z=((i/21+travel*.17)%1);let p=Math.pow(z,2.4),p1=Math.pow(Math.min(1,z+.025),2.4);dash(p,p1);}
-for(let i=0;i<12;i++){let q=((i/12+travel*.17)%1),p=Math.pow(q,2.4),a=road(p);for(let side of [-1,1]){let x=a.x+side*a.s*1.28,ht=4+p*35;ctx.fillStyle='#738aa4';ctx.fillRect(x-1-p*2,a.y-ht,2+p*4,ht);ctx.fillStyle='#e0efff';ctx.fillRect(x-1-p*2,a.y-ht,2+p*4,2+p*4);}}
+if(!reduce&&!intro.hidden)requestAnimationFrame(loop);
+// Skills: edit skills.json. Existing static badges remain as an offline fallback.
+const skillList=document.querySelector('#skill-list');
+const skillTones=new Set(['js','html','c','py','gh','green','blue','orange','purple','slate','cyan','yellow']);
+function makeSkill(skill){
+  const item=document.createElement('div');const icon=document.createElement('span');
+  icon.className='skill-logo '+(skillTones.has(skill.tone)?skill.tone:'slate');icon.setAttribute('aria-hidden','true');
+  icon.textContent=typeof skill.icon==='string'&&skill.icon.trim()?skill.icon:skill.name.slice(0,2);
+  if(typeof skill.logo==='string'&&/^icons\/[a-zA-Z0-9_./-]+\.(png|webp|jpe?g|svg)$/i.test(skill.logo)&&!skill.logo.includes('..')){
+    const image=new Image();image.alt='';image.loading='eager';image.addEventListener('load',()=>{icon.replaceChildren(image)});image.src=skill.logo;
+  }
+  const label=document.createElement('strong');label.textContent=skill.name;
+  const caption=document.createElement('small');caption.textContent=typeof skill.description==='string'?skill.description:'';
+  item.append(icon,label);if(caption.textContent)item.append(caption);return item;
 }
-function loop(t){if(visible)draw(t);requestAnimationFrame(loop)}size();if(!reduce)requestAnimationFrame(loop);
-})();
-// Curated GitHub projects: two default projects, opt in via portfolio and opt out via portfolio-hide.
+async function refreshSkills(){
+ try{const response=await fetch('./skills.json',{cache:'no-cache'});if(!response.ok)throw Error('Skills unavailable');const entries=await response.json();if(!Array.isArray(entries))throw Error('Invalid skills');const valid=entries.filter(s=>s&&typeof s.name==='string'&&s.name.trim());if(!valid.length)throw Error('No skills');const groups=new Map();for(const skill of valid){const name=typeof skill.category==='string'&&skill.category.trim()?skill.category.trim():'Other';if(!groups.has(name))groups.set(name,[]);groups.get(name).push(skill)}const ordered=[...new Set(['Languages','Web','Tools',...groups.keys()])].filter(key=>groups.has(key));skillList.replaceChildren(...ordered.map(key=>{const group=document.createElement('div');group.className='skill-group';const title=document.createElement('h3');title.textContent=key;const strip=document.createElement('div');strip.className='skill-strip';strip.append(...groups.get(key).map(makeSkill));group.append(title,strip);return group}));}
+ catch(e){/* Keep the original five badges if the JSON is not available. */}
+}
+refreshSkills();
+
+// Curated GitHub projects. Defaults are exact repositories; topics select extra projects.
 const user='sahanijohari21',list=document.querySelector('#project-list'),sync=document.querySelector('#sync-status');
-function normalize(v){return (v||'').toLowerCase().replace(/[^a-z0-9]/g,'')}
+const featured=['Student-Record-Manager','Weather-App'];
 function repoTitle(v){return v.replace(/[-_]+/g,' ').replace(/\b\w/g,ch=>ch.toUpperCase())}
-function addRepo(repo){const row=document.createElement('article');row.className='project-row reveal visible';const icon=document.createElement('div');icon.className='project-icon repo-icon';icon.textContent='‹/›';const content=document.createElement('div');content.className='project-text';const meta=document.createElement('p');meta.className='project-meta';meta.textContent=repo.language||'GitHub project';const title=document.createElement('h3');title.textContent=repoTitle(repo.name);const description=document.createElement('p');description.textContent=repo.description||'Explore the project and its source code on GitHub.';content.append(meta,title,description);const link=document.createElement('a');link.className='project-link';link.textContent='View on GitHub';link.href=repo.html_url;link.target='_blank';link.rel='noopener';row.append(icon,content,link);list.append(row)}
-function classifyRepo(repo){const n=normalize(repo.name);return n.includes('studentrecord')?0:n.includes('weather')&&n.includes('app')?1:-1;}
+function safeHttp(v){try{const u=new URL(v);return ['https:','http:'].includes(u.protocol)?u.href:null}catch{return null}}
+function normalizeRepoName(v){return String(v||'').toLowerCase()}
 function hasTopic(repo,topic){return Array.isArray(repo.topics)&&repo.topics.includes(topic)}
-function projectSelection(repos){return repos.filter(r=>!r.fork&&!r.archived&&!r.private&&normalize(r.name)!==normalize(user)&&!hasTopic(r,'portfolio-hide')&&(classifyRepo(r)>=0||hasTopic(r,'portfolio')));}
-async function refreshProjects(){try{
- const all=[];for(let page=1;page<=10;page++){const response=await fetch('https://api.github.com/users/'+user+'/repos?sort=updated&direction=desc&per_page=100&page='+page,{headers:{Accept:'application/vnd.github+json'},signal:AbortSignal.timeout(7000)});if(!response.ok)throw Error('GitHub unavailable');const repos=await response.json();if(!Array.isArray(repos))throw Error('Unexpected GitHub response');all.push(...repos);if(repos.length<100)break}
- const rows=Array.from(list.children),selected=projectSelection(all),used=new Set();
- for(let i=0;i<2;i++){let matches=all.filter(r=>classifyRepo(r)===i&&!r.fork&&!r.archived&&!r.private);let match=selected.find(r=>classifyRepo(r)===i);if(match){rows[i].querySelector('a').href=match.html_url;if(match.description)rows[i].querySelector('.project-text p:not(.project-meta)').textContent=match.description;used.add(match.id)}else if(matches.some(r=>hasTopic(r,'portfolio-hide'))){rows[i].remove()}}
- selected.filter(r=>!used.has(r.id)&&hasTopic(r,'portfolio')).forEach(addRepo);
- if(!list.children.length){const msg=document.createElement('p');msg.textContent='New projects coming soon.';msg.className='project-empty';list.append(msg)}
- sync.textContent='Selected projects from GitHub.';
- }catch(e){sync.textContent='Showing saved featured projects.';}}
+function projectSelection(repos){return repos.filter(r=>r&&typeof r.name==='string'&&!r.fork&&!r.archived&&!r.private&&normalizeRepoName(r.name)!==user&&normalizeRepoName(r.name)!==user+'.github.io'&&!hasTopic(r,'portfolio-hide')&&(featured.some(n=>normalizeRepoName(n)===normalizeRepoName(r.name))||hasTopic(r,'portfolio')))}
+function projectLink(url,text,kind){const a=document.createElement('a');a.className='project-link '+kind;a.textContent=text;a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a}
+function attachPreview(row,repo){
+  if(row.dataset.thumb)return; // Stable custom thumbnails for the two featured projects.
+  const thumb=row.querySelector('.project-icon');if(!thumb||thumb.dataset.previewSet==='true')return;
+  const branch=typeof repo.default_branch==='string'&&repo.default_branch?repo.default_branch:'HEAD';
+  const src='https://raw.githubusercontent.com/'+user+'/'+encodeURIComponent(repo.name)+'/'+branch.split('/').map(encodeURIComponent).join('/')+'/preview.png';
+  const image=new Image();image.alt=repoTitle(repo.name)+' screenshot';image.loading='eager';image.decoding='async';
+  image.addEventListener('load',()=>{const a=document.createElement('a');a.className='project-preview';a.href=src;a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('aria-label','Open '+repoTitle(repo.name)+' screenshot');a.append(image);thumb.replaceChildren(a);thumb.dataset.previewSet='true';row.classList.add('has-preview')});
+  image.addEventListener('error',()=>{/* Keep the existing illustrative project icon. */});
+  image.src=src;
+}
+function updateRepo(row,repo){
+ const source=safeHttp(repo.html_url)||'https://github.com/'+user+'/'+encodeURIComponent(repo.name);
+ let actions=row.querySelector('.project-actions');
+ if(!actions){actions=document.createElement('div');actions.className='project-actions';row.append(actions)}
+ actions.replaceChildren(projectLink(source,'Source code','source-link'));
+ const demo=safeHttp(row.dataset.demo)||safeHttp(repo.homepage);
+ if(demo&&new URL(demo).hostname!=='github.com'&&demo!==source)actions.prepend(projectLink(demo,'Live demo','demo-link'));
+ attachPreview(row,repo);
+}
+function addRepo(repo){
+ const row=document.createElement('article');row.className='project-row reveal visible';row.dataset.repo=repo.name;
+ const icon=document.createElement('div');icon.className='project-icon repo-icon';icon.textContent='‹/›';
+ const content=document.createElement('div');content.className='project-text';const meta=document.createElement('p');meta.className='project-meta';meta.textContent=repo.language||'GitHub project';
+ const title=document.createElement('h3');title.textContent=repoTitle(repo.name);const description=document.createElement('p');description.textContent=repo.description||'Explore the project and its source code on GitHub.';
+ const actions=document.createElement('div');actions.className='project-actions';content.append(meta,title,description);row.append(icon,content,actions);list.append(row);updateRepo(row,repo)
+}
+async function refreshProjects(){
+ const rows=Array.from(list.querySelectorAll('[data-repo]'));
+ try{
+   const all=[];for(let page=1;page<=10;page++){const response=await fetch('https://api.github.com/users/'+user+'/repos?sort=updated&direction=desc&per_page=100&page='+page,{headers:{Accept:'application/vnd.github+json'},signal:AbortSignal.timeout(7000)});if(!response.ok)throw Error('GitHub unavailable');const repos=await response.json();if(!Array.isArray(repos))throw Error('Unexpected GitHub response');all.push(...repos);if(repos.length<100)break}
+   const selected=projectSelection(all),used=new Set();
+   for(const row of rows){const name=normalizeRepoName(row.dataset.repo), match=selected.find(r=>normalizeRepoName(r.name)===name);if(match){updateRepo(row,match);used.add(name)}else{const exists=all.some(r=>normalizeRepoName(r.name)===name);if(exists)row.remove();else attachPreview(row,{name:row.dataset.repo})}}
+   selected.filter(r=>!used.has(normalizeRepoName(r.name))&&hasTopic(r,'portfolio')).forEach(addRepo);
+   if(!list.children.length){const msg=document.createElement('p');msg.textContent='New projects coming soon.';msg.className='project-empty';list.append(msg)}
+   sync.textContent='Selected GitHub projects loaded.';
+ }catch(e){for(const row of rows)attachPreview(row,{name:row.dataset.repo});sync.textContent='Showing saved featured projects and source links.'}
+}
 refreshProjects();
+
+// Code core: a layered, projected 3D processor, with cursor-controlled orientation.
+(()=>{
+ const scene=document.querySelector('#signal'),host=scene.parentElement,ctx=scene.getContext('2d');if(!ctx)return;
+ let w=0,h=0,dpr=1,targetX=0,targetY=0,rx=-.30,ry=-.45,visible=true,frame=0,clock=0;
+ const tau=Math.PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ const seed=n=>{const f=Math.sin(n*127.1+311.7)*43758.5453;return f-Math.floor(f)};
+ const particles=Array.from({length:145},(_,i)=>{const a=seed(i*3)*tau,b=seed(i*3+1)*2-1,r=2.0+seed(i*3+2)*.82,q=Math.sqrt(1-b*b);return [r*q*Math.cos(a),r*b,r*q*Math.sin(a),seed(i+777)]});
+ const traces=[];
+ for(let side=0;side<4;side++)for(let i=0;i<9;i++){
+  const p=(i-4)*.25;const a=1.25,b=1.68+(i%3)*.17,c=2.0+(i%2)*.20;
+  const pts=[[p,a,.08],[p,b,.08],[p+(i%2?-.12:.12),b+.12,.08],[p+(i%2?-.12:.12),c,.08]];
+  const theta=side*Math.PI/2;
+  traces.push({pts:pts.map(([x,y,z])=>[x*Math.cos(theta)-y*Math.sin(theta),x*Math.sin(theta)+y*Math.cos(theta),z]),phase:seed(side*14+i)});
+ }
+ const paths=[[[ -.20,-.61,.68],[-.87,0,.68],[-.20,.61,.68]],[[.20,-.61,.68],[.87,0,.68],[.20,.61,.68]],[[.15,-.77,.68],[-.15,.77,.68]]];
+ function resize(){const r=host.getBoundingClientRect();w=r.width;h=r.height;if(!w||!h)return;dpr=Math.min(devicePixelRatio||1,2);scene.width=Math.round(w*dpr);scene.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw(clock);}
+ function pointer(e){const r=hero.getBoundingClientRect();targetX=clamp((e.clientX-r.left-r.width/2)/Math.max(r.width*.5,1),-1,1);targetY=clamp((e.clientY-r.top-r.height/2)/Math.max(r.height*.5,1),-1,1);}
+ hero.addEventListener('pointermove',pointer,{passive:true});hero.addEventListener('pointerleave',()=>{targetX=targetY=0});
+ new ResizeObserver(resize).observe(host);new IntersectionObserver(e=>{visible=e[0].isIntersecting}).observe(host);
+ function draw(ms){
+  if(!w||!h)return;
+  const t=reduce?0:ms*.001;
+  const aimX=reduce?-.30:-.30+targetY*.68,aimY=reduce?-.45:-.45+targetX*.96;
+  rx+=(aimX-rx)*.10;ry+=(aimY-ry)*.10;
+  const rz=-.12+Math.sin(t*.35)*.028,ca=Math.cos(rx),sa=Math.sin(rx),cb=Math.cos(ry),sb=Math.sin(ry),cc=Math.cos(rz),sc=Math.sin(rz);
+  const size=Math.min(w,h)*.178,cx=w*.53,cy=h*.48+Math.sin(t*.85)*7;
+  function project(v){let [x,y,z]=v;let X=x*cb+z*sb,Z=-x*sb+z*cb,Y=y*ca-Z*sa;Z=y*sa+Z*ca;let k=7/(7-Z);return {x:cx+(X*cc-Y*sc)*size*k,y:cy+(X*sc+Y*cc)*size*k,z:Z,k};}
+  function path(v,close=false){ctx.beginPath();v.forEach((p,i)=>{const q=project(p);if(i)ctx.lineTo(q.x,q.y);else ctx.moveTo(q.x,q.y)});if(close)ctx.closePath()}
+  function line(v,color,width=1,glow=0){path(v);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.shadowColor=color;ctx.shadowBlur=glow;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();ctx.shadowBlur=0;}
+  function polygon(v,fill,stroke,width=1){path(v,true);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}}
+  function square(r,z){return [[-r,-r,z],[r,-r,z],[r,r,z],[-r,r,z]]}
+  function chip(r,z1,z2,fill,edge){
+   const back=square(r,z1),front=square(r,z2);
+   const faces=Array.from({length:4},(_,i)=>[back[i],back[(i+1)%4],front[(i+1)%4],front[i]]);
+   faces.push(back,front);faces.sort((a,b)=>a.reduce((s,p)=>s+project(p).z,0)-b.reduce((s,p)=>s+project(p).z,0));
+   faces.forEach((v,i)=>polygon(v, i===faces.length-1?fill:'rgba(9,24,18,.89)',edge,i===faces.length-1?1.5:.9));
+  }
+  ctx.clearRect(0,0,w,h);
+  const glow=ctx.createRadialGradient(cx,cy,0,cx,cy,size*3.25);glow.addColorStop(0,'rgba(143,248,191,.13)');glow.addColorStop(.48,'rgba(72,149,105,.06)');glow.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+  // An orbital coordinate frame follows the chip, not a separate scrolling road.
+  for(let j=0;j<2;j++){const orbit=Array.from({length:100},(_,i)=>{const a=i/99*tau;return [2.62*Math.cos(a),2.62*Math.sin(a),j?-.28:-.60]});line(orbit,j?'rgba(184,249,207,.16)':'rgba(184,249,207,.08)',.7)}
+  const drawParticles=(front)=>{for(const p of particles){const a=t*.13,xyz=[p[0]*Math.cos(a)-p[2]*Math.sin(a),p[1],p[0]*Math.sin(a)+p[2]*Math.cos(a)],q=project(xyz);if((q.z>0)!==front)continue;ctx.fillStyle='rgba(188,240,205,'+(.13+.30*p[3])+')';ctx.beginPath();ctx.arc(q.x,q.y,.5+p[3]*.9,0,tau);ctx.fill()}};
+  drawParticles(false);
+  // Animated PCB signal traces and small terminals.
+  for(const tr of traces){line(tr.pts,'rgba(126,187,154,.25)',.85);const end=project(tr.pts.at(-1));ctx.fillStyle='rgba(193,255,216,.65)';ctx.beginPath();ctx.arc(end.x,end.y,1.7,0,tau);ctx.fill();const k=(t*.30+tr.phase)%1,ind=Math.min(2,Math.floor(k*3)),f=k*3-ind,a=tr.pts[ind],b=tr.pts[ind+1];const q=project(a.map((v,i)=>v+(b[i]-v)*f));ctx.fillStyle='#caffdf';ctx.shadowColor='#9bf0b8';ctx.shadowBlur=12;ctx.beginPath();ctx.arc(q.x,q.y,1.7,0,tau);ctx.fill();ctx.shadowBlur=0;}
+  // Stacked chips, like floating glass and brushed metal circuit layers.
+  chip(1.44,-.46,-.30,'rgba(12,29,22,.78)','rgba(130,200,158,.35)');
+  chip(1.34,-.20,-.02,'rgba(14,33,25,.94)','rgba(163,221,185,.52)');
+  for(let side=0;side<4;side++)for(let j=0;j<9;j++){const a=(j-4)*.25,k=side*Math.PI/2;const v=(x,y,z)=>[x*Math.cos(k)-y*Math.sin(k),x*Math.sin(k)+y*Math.cos(k),z];line([v(a,1.12,.17),v(a,1.47,.17)],'rgba(202,239,214,.58)',2.1)}
+  chip(1.22,.07,.53,'rgba(19,40,29,.97)','rgba(191,247,207,.80)');
+  polygon(square(1.08,.545),'rgba(10,23,16,.90)','rgba(170,237,191,.30)',1);
+  // fine technical grid and four corners inside the face
+  for(let n=-4;n<=4;n++){const a=n*.23;line([[a,-1.03,.56],[a,1.03,.56]],'rgba(183,245,204,.055)',.65);line([[-1.03,a,.56],[1.03,a,.56]],'rgba(183,245,204,.055)',.65)}
+  for(const x of [-1,1])for(const y of [-1,1])line([[x*.98,y*.82,.58],[x*.98,y*.98,.58],[x*.82,y*.98,.58]],'rgba(199,255,216,.76)',1.6)
+  // Intentionally recognizable developer symbol, extruded forward from the processor.
+  for(let d=0;d<6;d++)for(const p of paths)line(p.map(v=>[v[0],v[1],.58+d*.021]),'rgba(61,134,93,.30)',size*.074);
+  for(const p of paths){line(p,'rgba(149,255,190,.28)',size*.12,18);line(p,'#b7fad0',size*.066,8);line(p,'#e2ffec',size*.031)}
+  drawParticles(true);
+ }
+ resize();
+ function tick(t){clock=t;if(visible&&t-frame>30){frame=t;draw(t)}requestAnimationFrame(tick)}
+ if(!reduce)requestAnimationFrame(tick);
+})();

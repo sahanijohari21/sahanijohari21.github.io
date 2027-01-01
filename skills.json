@@ -1,0 +1,37 @@
+[
+  {
+    "name": "JavaScript",
+    "icon": "JS",
+    "tone": "js",
+    "description": "Hands-on projects",
+    "category": "Languages"
+  },
+  {
+    "name": "HTML & CSS",
+    "icon": "‹/›",
+    "tone": "html",
+    "description": "Web foundations",
+    "category": "Web"
+  },
+  {
+    "name": "C Programming",
+    "icon": "C",
+    "tone": "c",
+    "description": "Fundamentals",
+    "category": "Languages"
+  },
+  {
+    "name": "Python",
+    "icon": "Py",
+    "tone": "py",
+    "description": "Foundations",
+    "category": "Languages"
+  },
+  {
+    "name": "GitHub",
+    "icon": "git",
+    "tone": "gh",
+    "description": "Project repositories",
+    "category": "Tools"
+  }
+]
