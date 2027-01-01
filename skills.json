@@ -33,5 +33,12 @@
     "tone": "gh",
     "description": "Project repositories",
     "category": "Tools"
+  },
+  {
+    "name": "Node.js",
+    "icon": "N",
+    "tone": "green",
+    "description": "Currently learning",
+    "category": "Web"
   }
 ]
